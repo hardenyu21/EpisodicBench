@@ -1,0 +1,5 @@
+__pycache__/
+.venv*/
+.ruff_cache/
+VLM2Vec/
+/epbench/paired_queries.json

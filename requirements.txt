@@ -1,0 +1,6 @@
+accelerate
+decord==0.6.0
+numpy
+pillow
+qwen-vl-utils==0.0.14
+tqdm
