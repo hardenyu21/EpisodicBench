@@ -17,10 +17,15 @@ The benchmark contains **4,127 videos** and **17,739 queries** covering Semantic
   <img src="./asset/pipeline.png" width="100%" alt="EpisodicBench construction pipeline from multimodal captioning to human verification">
 </p>
 
-**Dataset statistics.** From left to right, the distributions show video duration, query interval length, and the fraction of the video covered by each query.
+**Dataset statistics.** The top row shows video duration, query interval length, and the fraction of each video covered by the query. The bottom row shows the 12 subcategories and the number of queries in each primary category.
 
 <p align="center">
   <img src="./asset/statistics.png" width="100%" alt="Distributions of video duration, query interval length, and interval-to-video ratio">
+</p>
+
+<p align="center">
+  <img src="./asset/taxonomy.png" width="42%" alt="Query taxonomy with four primary categories in the inner ring and twelve subcategories in the outer ring">
+  <img src="./asset/primary_distribution.png" width="55%" alt="Query counts by category: SR 7,669, TU 5,816, DU 2,193, SU 2,061">
 </p>
 
 ---
