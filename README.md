@@ -1,125 +1,92 @@
-# EpisodicBench: Do Multimodal Embedding Models Really Understand Videos?
+<div align="center">
+  <h2><a href="https://github.com/hardenyu21/EpisodicBench">EpisodicBench: Do Multimodal Embedding Models Really Understand Videos?</a></h2>
+  <p>
+    📑 <a href="https://arxiv.org/abs/2612.14662"><b>Paper</b></a>
+    &nbsp; | &nbsp;
+    🤗 <a href="https://huggingface.co/datasets/Vectora/EpisodicBench"><b>Hugging Face</b></a>
+  </p>
+</div>
 
-**AAAI 2027** · [Paper](https://arxiv.org/abs/2612.14662) · [Dataset](https://huggingface.co/datasets/Vectora/EpisodicBench) · [Quick start](#quick-start) · [Results](#main-results) · [Citation](#citation)
+## 📰 News
 
-Yu Huang, Yibo Yan, Jiejian Zhang, Jiahao Huo, Yi Cao, Mingdong Ou, Jungang Li, Hanqian Li, Yonghua Hei, Haowen Xiang, Xuming Hu
+- **`2026-12-13`** We released [EpisodicBench on Hugging Face](https://huggingface.co/datasets/Vectora/EpisodicBench).
+- **`2026-12-12`** We released the [evaluation code](run_main_table.py) for 12 embedding models.
+- **`2026-12-09`** Our [AAAI 2027 paper](https://arxiv.org/abs/2612.14662) is available on arXiv.
 
-EpisodicBench asks whether a model can find a video from a person's recollection of a specific moment. A viewer might remember what someone said, why an event happened, or how a situation changed. Given that description, the model ranks **4,127 full videos**. The benchmark contains **17,739 English queries** across four categories.
+---
 
-## One episode, three queries
+## 🔎 Overview
 
-In [episode 9920](https://huggingface.co/datasets/Vectora/EpisodicBench/blob/main/videos/videomme/pKaPg9ZJ88Q__s02.mp4) (00:45–00:50), two people are talking in a car. The captions describe the scene. The episodic query recalls what the woman says about her mother.
+**EpisodicBench** evaluates multimodal embedding models on **partially relevant video retrieval (PRVR)**. Given a query about a specific episode, the model retrieves the full video containing that episode.
 
-| Query type | Text | Target rank |
-| --- | --- | ---: |
-| Episodic | A woman describes her mother as someone who never rests, spending even her weekends cleaning the house. | 507 |
-| Full caption | A young man and woman are sitting in the front seats of a car, talking and smiling as they drive down a road on a sunny day. | 1 |
-| Short caption | A young man and woman sit in the front seats of a car, talking and smiling as they drive. | 1 |
+The benchmark contains **4,127 videos** and **17,739 queries** covering Semantic Reasoning (SR), Temporal Understanding (TU), Discourse Understanding (DU), and Structured Understanding (SU).
 
-These ranks come from Qwen3-VL-Embedding-8B on the paired evaluation. Across all **1,000 paired episodes**, its R@1 was **49.9%** for episodic queries, **56.2%** for full captions, and **52.4%** for short captions.
+<p align="center">
+  <img src="./asset/pipeline.png" width="100%" alt="EpisodicBench construction pipeline from multimodal captioning to human verification">
+</p>
 
-## Quick start
+**Dataset statistics.** From left to right, the distributions show video duration, query interval length, and the fraction of the video covered by each query.
 
-The following commands run Qwen3-VL-Embedding-2B on the full benchmark. Use Python 3.12 on Linux with a CUDA GPU that supports BF16 and FlashAttention 2. The paper reports results on NVIDIA H20 GPUs.
+<p align="center">
+  <img src="./asset/statistics.png" width="100%" alt="Distributions of video duration, query interval length, and interval-to-video ratio">
+</p>
 
-### Install
+---
+
+## 🛠️ Evaluation
+
+### 1. Environment Setup
 
 ```bash
 git clone https://github.com/hardenyu21/EpisodicBench.git
 cd EpisodicBench
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install torch==2.8.0 torchvision==0.23.0
-python -m pip install -r requirements.txt transformers==4.57.1
-python -m pip install packaging ninja setuptools wheel
-python -m pip install flash-attn==2.8.3.post1 --no-build-isolation
+conda create -n episodicbench python=3.12 -y
+conda activate episodicbench
+
+pip install torch==2.8.0 torchvision==0.23.0
+pip install -r requirements.txt transformers==4.57.1
+pip install packaging ninja setuptools wheel
+pip install flash-attn==2.8.3.post1 --no-build-isolation
 ```
 
-### Download the data
-
-The videos occupy about **249 GB**. Run the following command from the repository root to download the videos and both query files into a sibling directory.
+### 2. Download EpisodicBench
 
 ```bash
-DATA="$PWD/../EpisodicBench-data"
-hf download Vectora/EpisodicBench --repo-type dataset --local-dir "$DATA"
+hf download Vectora/EpisodicBench --repo-type dataset --local-dir ../EpisodicBench-data
 ```
 
-| Path under `$DATA` | Contents |
-| --- | --- |
-| `videos/<source>/<video_id>.mp4` | 4,127 videos in seven source directories |
-| `queries/episodic.json` | 17,739 queries with target IDs, time intervals, categories, and subcategories |
-| `queries/paired_queries.json` | Three descriptions for each of 1,000 episodes, linked to the full set by `global_index` |
+The download includes the MP4 videos (about 249 GB) and both query files. The videos are ready for evaluation.
 
-All runs use the [same gallery](epbench/candidate_ids.json). Keep the 117 videos that serve only as distractors. If you already have the videos, set `DATA` to the dataset root and preserve the original filenames, including leading zeros.
+### 3. Evaluate a Model
 
-### Evaluate a model
+Run **Qwen3-VL-Embedding-2B** on all 17,739 queries. The evaluator loads the checkpoint from Hugging Face and samples videos at 1 FPS with up to 64 frames per video.
 
 ```bash
 python run_main_table.py \
   --model qwen3_vl_2b \
-  --videos "$DATA/videos" \
-  --query-file "$DATA/queries/episodic.json" \
-  > qwen3_vl_2b.json
+  --videos ../EpisodicBench-data/videos \
+  --query-file ../EpisodicBench-data/queries/episodic.json \
+  > results.json
 ```
 
-The terminal shows recall for Semantic Reasoning, Temporal Understanding, Discourse Understanding, Structured Understanding, and Overall. The command saves the same results as JSON. Look under `metrics.All` for overall scores, computed across individual queries. For this model, the paper reports **45.01% R@1** and **72.67% R@5**.
+The evaluator prints **R@1** and **R@5** by category and overall, and saves the scores to `results.json`.
 
-## Main results
+<details>
+<summary><b>Other models and checkpoints</b></summary>
 
-Table 2 evaluates all 17,739 queries with video only. R@1 and R@5 are the percentages of queries whose target video ranks first or in the top five, respectively. Use the second column as the `--model` argument.
+| Models | `--model` |
+| --- | --- |
+| Qwen3-VL-Embedding | `qwen3_vl_2b`, `qwen3_vl_8b` |
+| Ops-MM | `ops_mm_2b`, `ops_mm_7b` |
+| UniTE | `unite_2b`, `unite_7b` |
+| GVE | `gve_3b`, `gve_7b` |
+| VLM2Vec | `vlm2vec_v2` |
+| LCO-Embedding-Omni | `lco_omni_3b`, `lco_omni_7b` |
+| Nemotron | `nemotron_3b` |
 
-| Model | Model key | R@1 (%) | R@5 (%) |
-| --- | --- | ---: | ---: |
-| Qwen3-VL-Embedding-8B | `qwen3_vl_8b` | **48.94** | **77.14** |
-| Qwen3-VL-Embedding-2B | `qwen3_vl_2b` | 45.01 | 72.67 |
-| omni-embed-nemotron-3B | `nemotron_3b` | 44.84 | 70.29 |
-| Ops-MM-embedding-v1-7B | `ops_mm_7b` | 43.97 | 72.00 |
-| Unite-Instruct-Qwen2-VL-7B | `unite_7b` | 39.15 | 68.52 |
-| Ops-MM-embedding-v1-2B | `ops_mm_2b` | 36.22 | 63.66 |
-| LCO-Embedding-Omni-7B | `lco_omni_7b` | 34.75 | 59.64 |
-| LCO-Embedding-Omni-3B-2605 | `lco_omni_3b` | 32.44 | 57.06 |
-| VLM2Vec-V2-2B | `vlm2vec_v2` | 30.76 | 57.02 |
-| Unite-Instruct-Qwen2-VL-2B | `unite_2b` | 29.50 | 56.58 |
-| GVE-7B | `gve_7b` | 17.44 | 38.12 |
-| GVE-3B | `gve_3b` | 14.23 | 32.97 |
+For local checkpoints, pass `--weights /path/to/checkpoints`. Use the final component of each [model ID](epbench/models/registry.py) as the folder name.
 
-## Compare query types
-
-Use the same [1,000 episodes](epbench/paired_episodes.json) for all three runs. The default `episodic` mode evaluates the full set. Select `episodic-subset` for the paired baseline.
-
-```bash
-for query_type in episodic-subset full-caption short-caption; do
-  python run_main_table.py \
-    --model qwen3_vl_8b \
-    --videos "$DATA/videos" \
-    --query-file "$DATA/queries/paired_queries.json" \
-    --query-type "$query_type" \
-    > "qwen3_vl_8b_${query_type}.json"
-done
-```
-
-For a custom query file, keep the same 1,000 `global_index` and `video_id` pairs and supply your text in `query_en`. If the file also has a matching `episodic`, `full_caption`, or `short_caption` field, the evaluator uses that field first. The CLI accepts `--annotations` as an alias for `--query-file`.
-
-## Compare video with and without audio
-
-The three Omni models support `--audio`. The default is `--no-audio`. When audio is enabled, videos without an audio track use visual input only. Text queries follow the same encoding path in both runs.
-
-```bash
-python -m pip install qwen-omni-utils==0.0.9 librosa
-for mode in no-audio audio; do
-  python run_main_table.py \
-    --model nemotron_3b \
-    --videos "$DATA/videos" \
-    --query-file "$DATA/queries/episodic.json" \
-    "--$mode" > "nemotron_3b_${mode}.json"
-done
-```
-
-## Model setup and evaluation details
-
-- **Qwen3-VL and Ops-MM** use the quick-start environment. **LCO and Nemotron** also need the audio packages shown above, even for video-only runs.
-- **UniTE, GVE, and VLM2Vec** use a separate environment. Follow the installation steps with `transformers==4.50.3 peft==0.15.2` in place of `transformers==4.57.1`. VLM2Vec also requires the source checkout below.
-- **Checkpoints** load from Hugging Face by default. For local weights, pass `--weights /path/to/checkpoints`. Name each subdirectory after the last component of its [checkpoint ID](epbench/models/registry.py). VLM2Vec needs both `Qwen2-VL-2B-Instruct` and `VLM2Vec-V2.0`.
+For **UniTE, GVE, and VLM2Vec**, use a separate environment with `transformers==4.50.3 peft==0.15.2` in place of `transformers==4.57.1` in step 1. **VLM2Vec** also requires the following source checkout.
 
 ```bash
 git clone https://github.com/TIGER-AI-Lab/VLM2Vec
@@ -127,11 +94,51 @@ git -C VLM2Vec checkout c52698b38986526ee2bab03050226a8849d89b43
 export VLM2VEC_REPO="$PWD/VLM2Vec"
 ```
 
-Videos are sampled uniformly at 1 FPS with a maximum of 64 frames. The evaluator ranks videos by the dot product of normalized text and video embeddings. The full evaluation rounds scores to float16 and assigns equal ranks to ties. The paired evaluation uses float32 scores, breaks ties by gallery order, and doubles the total pixel budget for Ops-MM and Qwen3-VL.
+</details>
 
-The encoders use model-specific processing from [Qwen3-VL-Embedding](https://github.com/QwenLM/Qwen3-VL-Embedding), [UniTE](https://huggingface.co/friedrichor/Unite-Instruct-Qwen2-VL-2B), and [VLM2Vec](https://github.com/TIGER-AI-Lab/VLM2Vec).
+<details>
+<summary><b>Evaluation with and without audio</b></summary>
 
-## Citation
+For LCO-Embedding-Omni and Nemotron, install the additional dependencies and select `--audio` or `--no-audio` (default).
+
+```bash
+pip install qwen-omni-utils==0.0.9 librosa
+python run_main_table.py --model nemotron_3b --audio \
+  --videos ../EpisodicBench-data/videos \
+  --query-file ../EpisodicBench-data/queries/episodic.json
+```
+
+</details>
+
+<details>
+<summary><b>Episodic queries, full captions, and short captions</b></summary>
+
+Compare all three query types on the same 1,000 episodes and 4,127 videos.
+
+```bash
+for query_type in episodic-subset full-caption short-caption; do
+  python run_main_table.py --model qwen3_vl_8b \
+    --videos ../EpisodicBench-data/videos \
+    --query-file ../EpisodicBench-data/queries/paired_queries.json \
+    --query-type "$query_type" > "${query_type}.json"
+done
+```
+
+</details>
+
+## 🔖 Evaluation Results
+
+<p align="center">
+  <img src="./asset/results.png" width="100%" alt="Video-only retrieval results for 12 models. Qwen3-VL-Embedding-8B achieves the highest overall R@1 (48.94%) and R@5 (77.14%).">
+</p>
+
+---
+
+## 👍 Acknowledgements
+
+We thank the authors of [Qwen3-VL-Embedding](https://github.com/QwenLM/Qwen3-VL-Embedding), [UniTE](https://huggingface.co/friedrichor/Unite-Instruct-Qwen2-VL-2B), and [VLM2Vec](https://github.com/TIGER-AI-Lab/VLM2Vec) for their open-source implementations.
+
+## 📑 Citation
 
 ```bibtex
 @misc{huang2026episodicbench,
