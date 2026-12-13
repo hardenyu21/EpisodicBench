@@ -7,14 +7,6 @@
   </p>
 </div>
 
-## 📰 News
-
-- **`2026-12-13`** We released [EpisodicBench on Hugging Face](https://huggingface.co/datasets/Vectora/EpisodicBench).
-- **`2026-12-12`** We released the [evaluation code](run_main_table.py) for 12 embedding models.
-- **`2026-12-09`** Our [AAAI 2027 paper](https://arxiv.org/abs/2612.14662) is available on arXiv.
-
----
-
 ## 🔎 Overview
 
 **EpisodicBench** evaluates multimodal embedding models on **partially relevant video retrieval (PRVR)**. Given a query about a specific episode, the model retrieves the full video containing that episode.
